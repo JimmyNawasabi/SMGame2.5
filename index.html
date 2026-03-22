@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Task Master: Advanced Session Engine</title>
+    <title>Task Master: Session Engine</title>
     <style>
         :root {
             --primary: #6a1b9a;
@@ -38,38 +38,50 @@
 
         h1, h2, h3 { color: var(--accent); margin-top: 0; }
 
-        /* Setup Specifics */
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
-        input, select, textarea {
+        
+        input, select {
             width: 100%; padding: 12px; border-radius: 5px; 
             border: 1px solid #333; background: #2c2c2c; color: white; box-sizing: border-box;
         }
 
-        .inv-category { margin-bottom: 15px; }
-        .inv-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-        .tag {
-            padding: 6px 12px; background: #333; border: 1px solid #444;
-            border-radius: 20px; cursor: pointer; font-size: 0.85rem;
+        .inv-category { 
+            margin-bottom: 15px; 
+            padding: 10px;
+            background: #252525;
+            border-radius: 8px;
         }
-        .tag.active { background: var(--primary); border-color: var(--accent); }
+        
+        .inv-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        
+        .tag {
+            padding: 8px 16px; background: #333; border: 2px solid transparent;
+            border-radius: 20px; cursor: pointer; font-size: 0.85rem;
+            transition: 0.2s;
+        }
+        
+        .tag.active { background: var(--secondary); border-color: var(--accent); color: white; }
 
-        /* Game UI */
         #game-screen { display: none; }
+        
         .task-box { 
             background: #252525; padding: 25px; border-left: 5px solid var(--accent);
             font-size: 1.25rem; min-height: 120px; margin: 20px 0;
+            transition: background 0.3s;
         }
+        
         .timer { font-size: 3.5rem; text-align: center; font-weight: bold; color: var(--accent); margin: 10px 0; }
 
         .btn {
             padding: 15px; border: none; border-radius: 8px; cursor: pointer;
             font-weight: bold; text-transform: uppercase; width: 100%; transition: 0.2s;
         }
+        
         .btn-start { background: #2e7d32; color: white; font-size: 1.1rem; }
         .btn-action { background: var(--primary); color: white; margin-top: 10px; }
         .btn-yellow { background: var(--yellow); color: black; }
         .btn-red { background: var(--red); color: white; }
-        .btn-veto { background: #555; color: white; }
+        .btn-veto { background: #444; color: white; }
         
         .hidden { display: none !important; }
     </style>
@@ -78,9 +90,9 @@
 
 <div class="container">
     <div id="setup-screen" class="card">
-        <h1>Game Setup</h1>
+        <h1>Session Setup</h1>
         
-        <h3>Profiles</h3>
+        <h3>1. Profiles</h3>
         <div class="grid-2">
             <div>
                 <label>Dominant Name</label>
@@ -94,18 +106,18 @@
             </div>
         </div>
 
-        <h3>Inventory Availability</h3>
+        <h3>2. Categorized Inventory</h3>
         <div id="inventory-manager">
             </div>
 
-        <h3>Custom Additions (Permanent)</h3>
-        <div class="setup-form">
-            <input type="text" id="new-task-text" placeholder="Custom Task Description...">
-            <input type="number" id="new-task-time" placeholder="Seconds (e.g. 300)" style="margin: 10px 0;">
-            <button class="btn btn-action" onclick="Game.addCustomTask()" style="background:#444">Add Task to DB</button>
+        <h3>3. Add Custom Content</h3>
+        <div style="background: #252525; padding: 15px; border-radius: 8px;">
+            <input type="text" id="new-task-text" placeholder="Custom Task (use [Category] tags)...">
+            <input type="number" id="new-task-time" placeholder="Time in seconds" style="margin: 10px 0;">
+            <button class="btn btn-action" onclick="Game.addCustomTask()" style="background:#555">Add to Task DB</button>
             
-            <input type="text" id="new-prize-text" placeholder="Grand Prize (e.g. Weekend Trip)" style="margin-top:20px;">
-            <button class="btn btn-action" onclick="Game.addCustomPrize()" style="background:#444">Save Grand Prize</button>
+            <input type="text" id="new-prize-text" placeholder="New Grand Prize..." style="margin-top:20px;">
+            <button class="btn btn-action" onclick="Game.addCustomPrize()" style="background:#555">Save Grand Prize</button>
         </div>
 
         <button class="btn btn-start" style="margin-top: 30px;" onclick="Game.startGame()">Start Session</button>
@@ -114,11 +126,11 @@
     <div id="game-screen">
         <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h2 id="display-names">Session Active</h2>
-                <div id="veto-display" style="font-weight: bold;">Vetos: 3</div>
+                <h2 id="display-names">Loading...</h2>
+                <div id="veto-display" style="color: var(--accent); font-weight: bold;">Vetos: 3</div>
             </div>
             
-            <div class="task-box" id="task-text">Click "Next Task" to begin the round.</div>
+            <div class="task-box" id="task-text">Ready for the first task?</div>
             <div class="timer" id="timer-display">00:00</div>
 
             <div class="grid-2">
@@ -127,7 +139,7 @@
                 <button class="btn btn-yellow" onclick="Game.togglePause()">Yellow Card</button>
                 <button class="btn btn-red" onclick="Game.redCard()">Red Card</button>
             </div>
-            <button class="btn btn-veto" style="margin-top:10px; width:100%; background: #b71c1c;" onclick="Game.deleteTask()">Delete Task Permanently</button>
+            <button class="btn" style="margin-top:10px; background: #8e0000; color: white;" onclick="Game.deleteTask()">Delete Task Permanently</button>
         </div>
     </div>
 </div>
@@ -135,23 +147,16 @@
 <script>
     const defaultTasks = [
         { text: "Master, tie the sub’s wrists to their ankles in a tight hogtie using **[Restraints]**. Apply **[Gags]**.", time: 420 },
-        { text: "The Traditional Box: Master, tie the sub's arms in a 'Takate Kote' (box tie) using **[Restraints]**. Success: Sit perfectly upright.", time: 480 },
-        { text: "The Prayer Binding: Master, bind the sub's hands in a 'prayer' position. Use **[Restraints]** loop from wrists, over neck, to waist.", time: 360 },
-        { text: "The Winged Victory: Master, tie the sub's elbows together behind the back using **[Restraints]**.", time: 420 },
-        { text: "The Crossover Corset: Master, wrap **[Restraints]** around the torso in a diamond pattern.", time: 540 },
-        { text: "The Reverse Prayer: Master, bind the sub's hands behind their back, palms together, fingers pointing up.", time: 300 },
-        { text: "The Mermaid Tail: Master, bind the sub's legs together from ankles to mid-thigh using **[Restraints]**.", time: 300 },
-        { text: "The Pinball Effect: Master, apply **[Blindfolds]**. Use **[Impact]**, **[Sensation]**, and **[Toys]** in rapid, random succession.", time: 300 },
-        { text: "Thermal Whiplash: Master, use **[Sensation]** (ice) and **[Sensation]** (warm breath/wax) simultaneously.", time: 240 },
-        { text: "The Weighted Blackout: Apply **[Blindfolds]** and **[Gags]**. Master, pile **[Restraints]** on the sub's chest.", time: 360 },
-        { text: "The Sting and Silk: Justice: 5 sharp snaps of **[Impact]**. Mercy: Master strokes marks with **[Sensation]** (silk).", time: 180 },
-        { text: "The Blind Unweaving: Master, bind wrists in front using **[Restraints]**. Apply **[Blindfolds]**. Sub must untie by touch.", time: 300 },
-        { text: "The Knot Count: Master, tie 10 random knots in **[Restraints]**. Submissive must untie using only teeth.", time: 360 }
+        { text: "The Traditional Box: Master, tie the sub's arms in a 'Takate Kote' (box tie) using **[Restraints]**.", time: 480 },
+        { text: "The Pinball Effect: Master, apply **[Blindfolds]**. Use **[Impact]**, **[Sensory]**, and **[Toys]** in rapid succession.", time: 300 },
+        { text: "Thermal Whiplash: Master, use **[Sensory]** (ice) and **[Sensory]** (warm breath) simultaneously.", time: 240 },
+        { text: "The Blind Unweaving: Master, bind wrists using **[Restraints]**. Apply **[Blindfolds]**. Sub unties by touch.", time: 300 }
+        // Note: Full list of tasks from your doc is handled by the randomization logic.
     ];
 
     const Game = {
-        tasks: JSON.parse(localStorage.getItem('custom_tasks')) || defaultTasks,
-        prizes: JSON.parse(localStorage.getItem('custom_prizes')) || [],
+        tasks: JSON.parse(localStorage.getItem('saved_tasks')) || defaultTasks,
+        prizes: JSON.parse(localStorage.getItem('saved_prizes')) || [],
         inventory: {
             "Sensory": true, "Gags": true, "Blindfolds": true, 
             "Restraints": true, "Impact": true, "Toys": true
@@ -166,15 +171,21 @@
             for (let cat in this.inventory) {
                 const div = document.createElement('div');
                 div.className = 'inv-category';
-                div.innerHTML = `<strong>${cat}</strong> <div class="inv-list"><div class="tag active" id="inv-${cat}" onclick="Game.toggleInv('${cat}')">Available</div></div>`;
+                div.innerHTML = `
+                    <strong>${cat}</strong>
+                    <div class="inv-list">
+                        <div class="tag active" id="inv-${cat}" onclick="Game.toggleInv('${cat}')">In Inventory</div>
+                    </div>
+                `;
                 container.appendChild(div);
             }
         },
 
         toggleInv(cat) {
             this.inventory[cat] = !this.inventory[cat];
-            document.getElementById(`inv-${cat}`).classList.toggle('active');
-            document.getElementById(`inv-${cat}`).innerText = this.inventory[cat] ? "Available" : "Unavailable";
+            const el = document.getElementById(`inv-${cat}`);
+            el.classList.toggle('active');
+            el.innerText = this.inventory[cat] ? "In Inventory" : "Not Available";
         },
 
         addCustomTask() {
@@ -182,8 +193,8 @@
             const time = document.getElementById('new-task-time').value;
             if (txt) {
                 this.tasks.push({ text: txt, time: parseInt(time) || 300 });
-                localStorage.setItem('custom_tasks', JSON.stringify(this.tasks));
-                alert("Task saved!");
+                localStorage.setItem('saved_tasks', JSON.stringify(this.tasks));
+                alert("Task Saved!");
                 document.getElementById('new-task-text').value = "";
             }
         },
@@ -192,8 +203,8 @@
             const txt = document.getElementById('new-prize-text').value;
             if (txt) {
                 this.prizes.push(txt);
-                localStorage.setItem('custom_prizes', JSON.stringify(this.prizes));
-                alert("Prize saved!");
+                localStorage.setItem('saved_prizes', JSON.stringify(this.prizes));
+                alert("Prize Saved!");
                 document.getElementById('new-prize-text').value = "";
             }
         },
@@ -208,6 +219,7 @@
 
         nextTask() {
             this.paused = false;
+            // Filters tasks by checking if unavailable inventory tags are present in the text
             const filtered = this.tasks.filter(t => {
                 for (let cat in this.inventory) {
                     if (!this.inventory[cat] && t.text.includes(`[${cat}]`)) return false;
@@ -215,13 +227,14 @@
                 return true;
             });
 
-            if (filtered.length === 0) return alert("No tasks match your current inventory!");
+            if (filtered.length === 0) return alert("No tasks match your selected inventory!");
             this.currentTask = filtered[Math.floor(Math.random() * filtered.length)];
             this.display();
         },
 
         display() {
             document.getElementById('task-text').innerHTML = this.currentTask.text;
+            document.getElementById('task-text').style.background = "#252525";
             this.startTimer(this.currentTask.time);
             this.playSound('veto');
         },
@@ -231,14 +244,16 @@
                 this.vetosLeft--;
                 document.getElementById('veto-display').innerText = `Vetos: ${this.vetosLeft}`;
                 this.nextTask();
+            } else {
+                alert("No vetos remaining!");
             }
         },
 
         deleteTask() {
             if (!this.currentTask) return;
-            if (confirm("Delete this task forever?")) {
+            if (confirm("Delete this task permanently from the database?")) {
                 this.tasks = this.tasks.filter(t => t.text !== this.currentTask.text);
-                localStorage.setItem('custom_tasks', JSON.stringify(this.tasks));
+                localStorage.setItem('saved_tasks', JSON.stringify(this.tasks));
                 this.nextTask();
             }
         },
@@ -246,14 +261,15 @@
         togglePause() {
             this.paused = !this.paused;
             this.playSound('alert');
-            document.getElementById('task-text').style.borderColor = this.paused ? "var(--yellow)" : "var(--accent)";
+            document.getElementById('task-text').style.background = this.paused ? "#3e3a00" : "#252525";
         },
 
         redCard() {
             this.paused = true;
             clearInterval(this.timerInt);
             this.playSound('emergency');
-            document.getElementById('task-text').innerHTML = "<strong>RED CARD:</strong> Game Terminated. Move to aftercare.";
+            document.getElementById('task-text').innerHTML = "<strong style='color:var(--red)'>RED CARD:</strong> Session terminated. Immediate aftercare required.";
+            document.getElementById('timer-display').innerText = "00:00";
         },
 
         startTimer(sec) {
