@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Master: Advanced Session Engine</title>
+    <style>
+        :root {
+            --primary: #6a1b9a;
+            --secondary: #4a148c;
+            --accent: #ff4081;
+            --bg: #0f0f0f;
+            --card-bg: #1e1e1e;
+            --text: #e0e0e0;
+            --yellow: #ffd600;
+            --red: #d50000;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container { width: 100%; max-width: 700px; }
+
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+        }
+
+        h1, h2, h3 { color: var(--accent); margin-top: 0; }
+
+        /* Setup Specifics */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        input, select, textarea {
+            width: 100%; padding: 12px; border-radius: 5px; 
+            border: 1px solid #333; background: #2c2c2c; color: white; box-sizing: border-box;
+        }
+
+        .inv-category { margin-bottom: 15px; }
+        .inv-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .tag {
+            padding: 6px 12px; background: #333; border: 1px solid #444;
+            border-radius: 20px; cursor: pointer; font-size: 0.85rem;
+        }
+        .tag.active { background: var(--primary); border-color: var(--accent); }
+
+        /* Game UI */
+        #game-screen { display: none; }
+        .task-box { 
+            background: #252525; padding: 25px; border-left: 5px solid var(--accent);
+            font-size: 1.25rem; min-height: 120px; margin: 20px 0;
+        }
+        .timer { font-size: 3.5rem; text-align: center; font-weight: bold; color: var(--accent); margin: 10px 0; }
+
+        .btn {
+            padding: 15px; border: none; border-radius: 8px; cursor: pointer;
+            font-weight: bold; text-transform: uppercase; width: 100%; transition: 0.2s;
+        }
+        .btn-start { background: #2e7d32; color: white; font-size: 1.1rem; }
+        .btn-action { background: var(--primary); color: white; margin-top: 10px; }
+        .btn-yellow { background: var(--yellow); color: black; }
+        .btn-red { background: var(--red); color: white; }
+        .btn-veto { background: #555; color: white; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="setup-screen" class="card">
+        <h1>Game Setup</h1>
+        
+        <h3>Profiles</h3>
+        <div class="grid-2">
+            <div>
+                <label>Dominant Name</label>
+                <input type="text" id="dom-name" placeholder="Name">
+                <select id="dom-gender"><option>Male</option><option>Female</option><option>Non-Binary</option></select>
+            </div>
+            <div>
+                <label>Submissive Name</label>
+                <input type="text" id="sub-name" placeholder="Name">
+                <select id="sub-gender"><option>Female</option><option>Male</option><option>Non-Binary</option></select>
+            </div>
+        </div>
+
+        <h3>Inventory Availability</h3>
+        <div id="inventory-manager">
+            </div>
+
+        <h3>Custom Additions (Permanent)</h3>
+        <div class="setup-form">
+            <input type="text" id="new-task-text" placeholder="Custom Task Description...">
+            <input type="number" id="new-task-time" placeholder="Seconds (e.g. 300)" style="margin: 10px 0;">
+            <button class="btn btn-action" onclick="Game.addCustomTask()" style="background:#444">Add Task to DB</button>
+            
+            <input type="text" id="new-prize-text" placeholder="Grand Prize (e.g. Weekend Trip)" style="margin-top:20px;">
+            <button class="btn btn-action" onclick="Game.addCustomPrize()" style="background:#444">Save Grand Prize</button>
+        </div>
+
+        <button class="btn btn-start" style="margin-top: 30px;" onclick="Game.startGame()">Start Session</button>
+    </div>
+
+    <div id="game-screen">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 id="display-names">Session Active</h2>
+                <div id="veto-display" style="font-weight: bold;">Vetos: 3</div>
+            </div>
+            
+            <div class="task-box" id="task-text">Click "Next Task" to begin the round.</div>
+            <div class="timer" id="timer-display">00:00</div>
+
+            <div class="grid-2">
+                <button class="btn btn-action" onclick="Game.nextTask()">Next Task</button>
+                <button class="btn btn-veto" onclick="Game.veto()">Veto</button>
+                <button class="btn btn-yellow" onclick="Game.togglePause()">Yellow Card</button>
+                <button class="btn btn-red" onclick="Game.redCard()">Red Card</button>
+            </div>
+            <button class="btn btn-veto" style="margin-top:10px; width:100%; background: #b71c1c;" onclick="Game.deleteTask()">Delete Task Permanently</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const defaultTasks = [
+        { text: "Master, tie the sub’s wrists to their ankles in a tight hogtie using **[Restraints]**. Apply **[Gags]**.", time: 420 },
+        { text: "The Traditional Box: Master, tie the sub's arms in a 'Takate Kote' (box tie) using **[Restraints]**. Success: Sit perfectly upright.", time: 480 },
+        { text: "The Prayer Binding: Master, bind the sub's hands in a 'prayer' position. Use **[Restraints]** loop from wrists, over neck, to waist.", time: 360 },
+        { text: "The Winged Victory: Master, tie the sub's elbows together behind the back using **[Restraints]**.", time: 420 },
+        { text: "The Crossover Corset: Master, wrap **[Restraints]** around the torso in a diamond pattern.", time: 540 },
+        { text: "The Reverse Prayer: Master, bind the sub's hands behind their back, palms together, fingers pointing up.", time: 300 },
+        { text: "The Mermaid Tail: Master, bind the sub's legs together from ankles to mid-thigh using **[Restraints]**.", time: 300 },
+        { text: "The Pinball Effect: Master, apply **[Blindfolds]**. Use **[Impact]**, **[Sensation]**, and **[Toys]** in rapid, random succession.", time: 300 },
+        { text: "Thermal Whiplash: Master, use **[Sensation]** (ice) and **[Sensation]** (warm breath/wax) simultaneously.", time: 240 },
+        { text: "The Weighted Blackout: Apply **[Blindfolds]** and **[Gags]**. Master, pile **[Restraints]** on the sub's chest.", time: 360 },
+        { text: "The Sting and Silk: Justice: 5 sharp snaps of **[Impact]**. Mercy: Master strokes marks with **[Sensation]** (silk).", time: 180 },
+        { text: "The Blind Unweaving: Master, bind wrists in front using **[Restraints]**. Apply **[Blindfolds]**. Sub must untie by touch.", time: 300 },
+        { text: "The Knot Count: Master, tie 10 random knots in **[Restraints]**. Submissive must untie using only teeth.", time: 360 }
+    ];
+
+    const Game = {
+        tasks: JSON.parse(localStorage.getItem('custom_tasks')) || defaultTasks,
+        prizes: JSON.parse(localStorage.getItem('custom_prizes')) || [],
+        inventory: {
+            "Sensory": true, "Gags": true, "Blindfolds": true, 
+            "Restraints": true, "Impact": true, "Toys": true
+        },
+        vetosLeft: 3,
+        currentTask: null,
+        timerInt: null,
+        paused: false,
+
+        init() {
+            const container = document.getElementById('inventory-manager');
+            for (let cat in this.inventory) {
+                const div = document.createElement('div');
+                div.className = 'inv-category';
+                div.innerHTML = `<strong>${cat}</strong> <div class="inv-list"><div class="tag active" id="inv-${cat}" onclick="Game.toggleInv('${cat}')">Available</div></div>`;
+                container.appendChild(div);
+            }
+        },
+
+        toggleInv(cat) {
+            this.inventory[cat] = !this.inventory[cat];
+            document.getElementById(`inv-${cat}`).classList.toggle('active');
+            document.getElementById(`inv-${cat}`).innerText = this.inventory[cat] ? "Available" : "Unavailable";
+        },
+
+        addCustomTask() {
+            const txt = document.getElementById('new-task-text').value;
+            const time = document.getElementById('new-task-time').value;
+            if (txt) {
+                this.tasks.push({ text: txt, time: parseInt(time) || 300 });
+                localStorage.setItem('custom_tasks', JSON.stringify(this.tasks));
+                alert("Task saved!");
+                document.getElementById('new-task-text').value = "";
+            }
+        },
+
+        addCustomPrize() {
+            const txt = document.getElementById('new-prize-text').value;
+            if (txt) {
+                this.prizes.push(txt);
+                localStorage.setItem('custom_prizes', JSON.stringify(this.prizes));
+                alert("Prize saved!");
+                document.getElementById('new-prize-text').value = "";
+            }
+        },
+
+        startGame() {
+            const dName = document.getElementById('dom-name').value || "Dominant";
+            const sName = document.getElementById('sub-name').value || "Submissive";
+            document.getElementById('display-names').innerText = `${dName} & ${sName}`;
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').style.display = 'block';
+        },
+
+        nextTask() {
+            this.paused = false;
+            const filtered = this.tasks.filter(t => {
+                for (let cat in this.inventory) {
+                    if (!this.inventory[cat] && t.text.includes(`[${cat}]`)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) return alert("No tasks match your current inventory!");
+            this.currentTask = filtered[Math.floor(Math.random() * filtered.length)];
+            this.display();
+        },
+
+        display() {
+            document.getElementById('task-text').innerHTML = this.currentTask.text;
+            this.startTimer(this.currentTask.time);
+            this.playSound('veto');
+        },
+
+        veto() {
+            if (this.vetosLeft > 0) {
+                this.vetosLeft--;
+                document.getElementById('veto-display').innerText = `Vetos: ${this.vetosLeft}`;
+                this.nextTask();
+            }
+        },
+
+        deleteTask() {
+            if (!this.currentTask) return;
+            if (confirm("Delete this task forever?")) {
+                this.tasks = this.tasks.filter(t => t.text !== this.currentTask.text);
+                localStorage.setItem('custom_tasks', JSON.stringify(this.tasks));
+                this.nextTask();
+            }
+        },
+
+        togglePause() {
+            this.paused = !this.paused;
+            this.playSound('alert');
+            document.getElementById('task-text').style.borderColor = this.paused ? "var(--yellow)" : "var(--accent)";
+        },
+
+        redCard() {
+            this.paused = true;
+            clearInterval(this.timerInt);
+            this.playSound('emergency');
+            document.getElementById('task-text').innerHTML = "<strong>RED CARD:</strong> Game Terminated. Move to aftercare.";
+        },
+
+        startTimer(sec) {
+            clearInterval(this.timerInt);
+            let time = sec;
+            this.timerInt = setInterval(() => {
+                if (this.paused) return;
+                time--;
+                let m = Math.floor(time / 60), s = time % 60;
+                document.getElementById('timer-display').innerText = `${m}:${s < 10 ? '0' + s : s}`;
+                if (time <= 0) {
+                    clearInterval(this.timerInt);
+                    this.playSound('alert');
+                }
+            }, 1000);
+        },
+
+        playSound(type) {
+            const sounds = {
+                alert: "https://actions.google.com/sounds/v1/alarms/beep_short.ogg",
+                veto: "https://actions.google.com/sounds/v1/swish/air_swoosh.ogg",
+                emergency: "https://actions.google.com/sounds/v1/alarms/mechanical_clock_ring.ogg"
+            };
+            new Audio(sounds[type]).play();
+        }
+    };
+
+    Game.init();
+</script>
+</body>
+</html>
